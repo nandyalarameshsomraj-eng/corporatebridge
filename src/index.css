@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --warm-ivory: #f8f6f0;
+    --soft-champagne: #eee7d8;
+    --warm-white: #fffdf8;
+    --pale-sand: #e8e0d2;
+    --royal-forest: #123b2e;
+    --deep-emerald: #174f40;
+    --champagne-gold: #b89a62;
+    --metallic-gold: #d6bd8c;
+    --deep-forest: #102c24;
+    --rich-charcoal: #20231f;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: #f8f6f0;
+    color: #20231f;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #f8f6f0;
+    color: #20231f;
+  }
+
+  h1, h2, h3, h4, .font-serif-luxury {
+    font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  }
+}
+
+.ivory-glass {
+  background: rgba(255, 253, 248, 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(184, 154, 98, 0.34);
+}
+
+.emerald-glass {
+  background: rgba(16, 44, 36, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(214, 189, 140, 0.35);
+}
+
+.text-gold-metallic {
+  background: linear-gradient(135deg, #9a7d48 0%, #b89a62 45%, #d6bd8c 72%, #a58750 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
