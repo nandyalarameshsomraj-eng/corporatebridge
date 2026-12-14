@@ -118,9 +118,18 @@ export function StoryOverlay({ activeServiceIndex }: StoryOverlayProps) {
           </a>
         </motion.div>
 
-        <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-[#FFFDF8]/90 px-4 py-2 rounded-full emerald-glass w-full sm:w-auto self-start sm:self-auto pointer-events-auto">
-          <span>Zurich · London · Singapore · Abu Dhabi</span>
-          <span className="hidden sm:inline ml-6 text-[#D8C9A9]">Scroll-Driven 3D Experience</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-[#FFFDF8]/90 px-4 py-2 rounded-full emerald-glass w-full sm:w-auto self-start sm:self-auto pointer-events-auto">
+            <span>Zurich · London · Singapore · Abu Dhabi</span>
+            <span className="hidden sm:inline ml-6 text-[#D8C9A9]">Scroll-Driven 3D Experience</span>
+          </div>
+
+          <div
+            aria-label="Creator signature"
+            className="select-none pointer-events-none font-serif-luxury italic text-sm sm:text-base tracking-[0.22em] uppercase text-[#FFFDF8]/55 drop-shadow-[0_1px_6px_rgba(16,44,36,0.45)] self-end sm:self-auto"
+          >
+            By Abhi Nandyala
+          </div>
         </div>
       </section>
 
