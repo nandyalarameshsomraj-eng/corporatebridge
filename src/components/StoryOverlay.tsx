@@ -118,9 +118,9 @@ export function StoryOverlay({ activeServiceIndex }: StoryOverlayProps) {
           </a>
         </motion.div>
 
-        <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-[#20231F]/60">
+        <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-[#FFFDF8]/90 px-4 py-2 rounded-full emerald-glass w-full sm:w-auto self-start sm:self-auto pointer-events-auto">
           <span>Zurich · London · Singapore · Abu Dhabi</span>
-          <span className="hidden sm:inline">Scroll-Driven 3D Experience</span>
+          <span className="hidden sm:inline ml-6 text-[#D8C9A9]">Scroll-Driven 3D Experience</span>
         </div>
       </section>
 
@@ -152,7 +152,7 @@ export function StoryOverlay({ activeServiceIndex }: StoryOverlayProps) {
         id="scene-3"
         className="min-h-[100svh] flex items-end md:items-center max-w-7xl mx-auto px-6 md:px-10 py-24"
       >
-        <div className="max-w-lg p-8 sm:p-10 rounded-3xl ivory-glass shadow-[0_24px_60px_rgba(16,44,36,0.08)] pointer-events-auto">
+        <div className="max-w-lg p-8 sm:p-10 rounded-3xl limestone-glass shadow-[0_24px_60px_rgba(18,61,48,0.08)] pointer-events-auto">
           <span className="text-[11px] uppercase tracking-[0.24em] font-semibold text-[#B89A62] block mb-3">
             03 — Business Connections
           </span>
@@ -190,7 +190,7 @@ export function StoryOverlay({ activeServiceIndex }: StoryOverlayProps) {
       {/* ================= SCENE 4: OUR SERVICES ================= */}
       <section
         id="scene-4"
-        className="min-h-[125svh] flex items-center max-w-7xl mx-auto px-6 md:px-10 py-24"
+        className="min-h-[100svh] flex items-center max-w-7xl mx-auto px-6 md:px-10 py-20"
       >
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
           <div className="lg:col-span-5 p-8 sm:p-10 rounded-3xl ivory-glass shadow-[0_24px_60px_rgba(16,44,36,0.08)] pointer-events-auto">
@@ -241,7 +241,7 @@ export function StoryOverlay({ activeServiceIndex }: StoryOverlayProps) {
         id="scene-5"
         className="min-h-[100svh] flex items-center max-w-7xl mx-auto px-6 md:px-10 py-24"
       >
-        <div className="ml-auto max-w-xl p-8 sm:p-10 rounded-3xl ivory-glass shadow-[0_24px_60px_rgba(16,44,36,0.08)] pointer-events-auto">
+        <div className="ml-auto max-w-xl p-8 sm:p-10 rounded-3xl ivory-glass shadow-[0_28px_70px_rgba(10,30,24,0.28)] pointer-events-auto">
           <span className="text-[11px] uppercase tracking-[0.24em] font-semibold text-[#B89A62] block mb-3">
             05 — Industries
           </span>

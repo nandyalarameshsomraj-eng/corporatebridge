@@ -1,5 +1,5 @@
 import React, { useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { bridgeMaterials } from './materials';
 import { useIsMobile, usePrefersReducedMotion } from '../../utils/webgl';
@@ -16,19 +16,75 @@ interface CinematicWorldProps {
 }
 
 /**
+ * Builds a clean, twist-free 3D arched deck BufferGeometry along a curve
+ * using explicit world-up (0, 1, 0) rather than Frenet frames.
+ */
+function buildArchedDeckGeometry(
+  curve: THREE.CatmullRomCurve3,
+  halfWidth: number,
+  halfHeight: number,
+  segments: number
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  const tangent = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+
+  // 4 corners per cross-section: top-left, top-right, bottom-right, bottom-left
+  for (let i = 0; i <= segments; i++) {
+    const u = i / segments;
+    const pt = curve.getPointAt(u);
+    curve.getTangentAt(u, tangent).normalize();
+    right.crossVectors(tangent, worldUp).normalize();
+    up.crossVectors(right, tangent).normalize();
+
+    const corners = [
+      pt.clone().addScaledVector(right, -halfWidth).addScaledVector(up, halfHeight),
+      pt.clone().addScaledVector(right, halfWidth).addScaledVector(up, halfHeight),
+      pt.clone().addScaledVector(right, halfWidth).addScaledVector(up, -halfHeight),
+      pt.clone().addScaledVector(right, -halfWidth).addScaledVector(up, -halfHeight),
+    ];
+
+    for (const c of corners) {
+      positions.push(c.x, c.y, c.z);
+    }
+  }
+
+  for (let i = 0; i < segments; i++) {
+    const a = i * 4;
+    const b = (i + 1) * 4;
+    // 4 faces around the rectangular deck cross-section
+    for (let f = 0; f < 4; f++) {
+      const fNext = (f + 1) % 4;
+      indices.push(a + f, b + f, b + fNext);
+      indices.push(a + f, b + fNext, a + fNext);
+    }
+  }
+
+  // End caps
+  indices.push(0, 2, 1, 0, 3, 2);
+  const last = segments * 4;
+  indices.push(last, last + 1, last + 2, last, last + 2, last + 3);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Single continuous 3D architectural world for Corporate Bridge.
  * Choreographs all 7 scroll-driven scenes along C2-continuous camera splines.
  */
 export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorldProps) {
-  const { camera } = useThree();
   const isMobile = useIsMobile();
   const reducedMotion = usePrefersReducedMotion();
 
   // Refs for animated architectural groups
-  const archLeftRef = useRef<THREE.Mesh>(null);
-  const archRightRef = useRef<THREE.Mesh>(null);
-  const deckGroupRef = useRef<THREE.Group>(null);
-  const piersGroupRef = useRef<THREE.Group>(null);
+  const bridgeRootRef = useRef<THREE.Group>(null);
   const cablesRef = useRef<THREE.InstancedMesh>(null);
   const connectionsGroupRef = useRef<THREE.Group>(null);
   const servicesGroupRef = useRef<THREE.Group>(null);
@@ -53,34 +109,34 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
         look: new THREE.Vector3(0.0, 0.35, 0.0),
       },
       {
-        t: 0.16, // Scene 2: Bridge Comes Alive (Close Detail Orbit)
+        t: 0.167, // Scene 2: Bridge Comes Alive (Close Detail Orbit)
         cam: new THREE.Vector3(-3.8, 1.45, 7.2 + zOff),
         look: new THREE.Vector3(0.0, 0.35, 0.0),
       },
       {
-        t: 0.32, // Scene 3: Business Connections Vista
+        t: 0.333, // Scene 3: Business Connections Vista
         cam: new THREE.Vector3(0.0, 4.3, 11.4 + zOff),
         look: new THREE.Vector3(0.0, 0.5, -0.3),
       },
       {
         t: 0.44, // Scene 4a: Services Entry (Business Consulting)
-        cam: new THREE.Vector3(12.2, 2.0, 4.6 + zOff),
-        look: new THREE.Vector3(12.8, 0.9, -4.0),
+        cam: new THREE.Vector3(28.2, 2.0, 12.6 + zOff),
+        look: new THREE.Vector3(28.8, 0.9, 4.0),
       },
       {
-        t: 0.58, // Scene 4b: Services Sweep (Tech / Strategy)
-        cam: new THREE.Vector3(23.8, 2.0, 4.6 + zOff),
-        look: new THREE.Vector3(23.2, 0.9, -4.0),
+        t: 0.56, // Scene 4b: Services Sweep (Tech / Strategy)
+        cam: new THREE.Vector3(39.8, 2.0, 12.6 + zOff),
+        look: new THREE.Vector3(39.2, 0.9, 4.0),
       },
       {
-        t: 0.72, // Scene 5: Industries Architectural District
-        cam: new THREE.Vector3(14.5, 3.4, -17.5 + zOff),
-        look: new THREE.Vector3(12.0, 1.5, -28.0),
+        t: 0.667, // Scene 5: Industries Architectural District (towers framed left, card on right)
+        cam: new THREE.Vector3(14.5, 3.2, -25.5 + zOff),
+        look: new THREE.Vector3(15.2, 1.4, -36.0),
       },
       {
-        t: 0.86, // Scene 6: Our Work Exhibition Monoliths
-        cam: new THREE.Vector3(-23.5, 2.1, -14.2 + zOff),
-        look: new THREE.Vector3(-26.0, 1.2, -24.0),
+        t: 0.833, // Scene 6: Our Work Exhibition Monoliths (monoliths framed right, card on left)
+        cam: new THREE.Vector3(-36.5, 2.1, -16.2 + zOff),
+        look: new THREE.Vector3(-34.0, 1.2, -26.0),
       },
       {
         t: 1.0, // Scene 7: Final Bridge Hero Return
@@ -96,54 +152,42 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
     const radialSegments = isMobile ? 8 : 14;
 
     const deckPoints: THREE.Vector3[] = [];
-    const span = 7.6;
-    for (let i = 0; i <= 24; i++) {
-      const t = (i / 24) * 2 - 1;
+    const span = 7.7;
+    for (let i = 0; i <= 28; i++) {
+      const t = (i / 28) * 2 - 1;
       const x = t * (span / 2);
-      const y = 0.3 * (1 - t * t) - 0.12;
-      const z = Math.sin(t * Math.PI * 0.5) * 0.16;
-      deckPoints.push(new THREE.Vector3(x, y, z));
+      const y = 0.34 * (1 - t * t) - 0.12;
+      deckPoints.push(new THREE.Vector3(x, y, 0));
     }
     const deckCurve = new THREE.CatmullRomCurve3(deckPoints);
 
-    const deckShape = new THREE.Shape();
-    deckShape.moveTo(-0.54, -0.055);
-    deckShape.lineTo(0.54, -0.055);
-    deckShape.lineTo(0.49, 0.055);
-    deckShape.lineTo(-0.49, 0.055);
-    deckShape.closePath();
-
-    const deckGeo = new THREE.ExtrudeGeometry(deckShape, {
-      steps: tubularSegments,
-      bevelEnabled: false,
-      extrudePath: deckCurve,
-    });
+    const deckGeo = buildArchedDeckGeometry(deckCurve, 0.52, 0.055, tubularSegments);
 
     const railLeftGeo = new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(deckPoints.map((p) => new THREE.Vector3(p.x, p.y + 0.06, p.z + 0.52))),
+      new THREE.CatmullRomCurve3(deckPoints.map((p) => new THREE.Vector3(p.x, p.y + 0.06, 0.50))),
       tubularSegments,
-      0.026,
+      0.028,
       radialSegments,
       false
     );
     const railRightGeo = new THREE.TubeGeometry(
-      new THREE.CatmullRomCurve3(deckPoints.map((p) => new THREE.Vector3(p.x, p.y + 0.06, p.z - 0.52))),
+      new THREE.CatmullRomCurve3(deckPoints.map((p) => new THREE.Vector3(p.x, p.y + 0.06, -0.50))),
       tubularSegments,
-      0.026,
+      0.028,
       radialSegments,
       false
     );
 
+    // Arches terminate directly inside the pier collars at x = ±3.55, y = -0.09, z = ±0.50
     const archLeftPoints: THREE.Vector3[] = [];
     const archRightPoints: THREE.Vector3[] = [];
-    for (let i = 0; i <= 28; i++) {
-      const t = (i / 28) * 2 - 1;
-      const x = t * 3.25;
-      const y = 1.92 * (1 - t * t) - 0.1;
-      const inward = 0.25 * (1 - t * t);
-      const zCurve = Math.sin(t * Math.PI * 0.5) * 0.15;
-      archLeftPoints.push(new THREE.Vector3(x, y, 0.56 - inward + zCurve));
-      archRightPoints.push(new THREE.Vector3(x, y, -0.56 + inward + zCurve));
+    for (let i = 0; i <= 32; i++) {
+      const t = (i / 32) * 2 - 1;
+      const x = t * 3.55;
+      const y = 2.0 * (1 - t * t) - 0.09;
+      const inward = 0.18 * (1 - t * t);
+      archLeftPoints.push(new THREE.Vector3(x, y, 0.50 - inward));
+      archRightPoints.push(new THREE.Vector3(x, y, -0.50 + inward));
     }
     const archLeftCurve = new THREE.CatmullRomCurve3(archLeftPoints);
     const archRightCurve = new THREE.CatmullRomCurve3(archRightPoints);
@@ -151,9 +195,9 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
     const archLeftGeo = new THREE.TubeGeometry(archLeftCurve, tubularSegments, 0.064, radialSegments, false);
     const archRightGeo = new THREE.TubeGeometry(archRightCurve, tubularSegments, 0.064, radialSegments, false);
 
-    // Instanced suspension cables
+    // Instanced suspension cables + crown cross-braces connecting twin arches
     const cableTransforms: THREE.Matrix4[] = [];
-    const cablePairs = isMobile ? 12 : 18;
+    const cablePairs = isMobile ? 14 : 20;
     const up = new THREE.Vector3(0, 1, 0);
     const mat = new THREE.Matrix4();
     const quat = new THREE.Quaternion();
@@ -162,14 +206,15 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
     const dir = new THREE.Vector3();
 
     for (let i = 1; i < cablePairs; i++) {
-      const u = 0.1 + (i / cablePairs) * 0.8;
+      const u = 0.08 + (i / cablePairs) * 0.84;
+      const deckPt = deckCurve.getPointAt(u);
       const pairs: [THREE.Vector3, THREE.Vector3][] = [
-        [archLeftCurve.getPointAt(u), deckCurve.getPointAt(u).add(new THREE.Vector3(0, 0.05, 0.48))],
-        [archRightCurve.getPointAt(u), deckCurve.getPointAt(u).add(new THREE.Vector3(0, 0.05, -0.48))],
+        [archLeftCurve.getPointAt(u), new THREE.Vector3(deckPt.x, deckPt.y + 0.04, deckPt.z + 0.50)],
+        [archRightCurve.getPointAt(u), new THREE.Vector3(deckPt.x, deckPt.y + 0.04, deckPt.z - 0.50)],
       ];
       for (const [topPt, botPt] of pairs) {
         const len = topPt.distanceTo(botPt);
-        if (len < 0.15) continue;
+        if (len < 0.08) continue;
         mid.addVectors(topPt, botPt).multiplyScalar(0.5);
         dir.subVectors(topPt, botPt).normalize();
         quat.setFromUnitVectors(up, dir);
@@ -177,6 +222,19 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
         mat.compose(mid, quat, scale);
         cableTransforms.push(mat.clone());
       }
+    }
+
+    // Horizontal crown tie-beams joining the two arches at the apex
+    for (const u of [0.36, 0.5, 0.64]) {
+      const pL = archLeftCurve.getPointAt(u);
+      const pR = archRightCurve.getPointAt(u);
+      const len = pL.distanceTo(pR);
+      mid.addVectors(pL, pR).multiplyScalar(0.5);
+      dir.subVectors(pL, pR).normalize();
+      quat.setFromUnitVectors(up, dir);
+      scale.set(1.8, len, 1.8);
+      mat.compose(mid, quat, scale);
+      cableTransforms.push(mat.clone());
     }
 
     const cableUnitGeo = new THREE.CylinderGeometry(0.011, 0.011, 1, 6);
@@ -267,29 +325,17 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
     const span = Math.max(0.0001, k1.t - k0.t);
     const localT = THREE.MathUtils.smoothstep((p - k0.t) / span, 0, 1);
 
-    camera.position.lerpVectors(k0.cam, k1.cam, localT);
+    state.camera.position.lerpVectors(k0.cam, k1.cam, localT);
     lookAtVec.lerpVectors(k0.look, k1.look, localT);
 
     // Apply subtle bounded pointer parallax to camera
-    camera.position.x += smoothPointer.current.x * 0.45;
-    camera.position.y -= smoothPointer.current.y * 0.25;
-    camera.lookAt(lookAtVec);
+    state.camera.position.x += smoothPointer.current.x * 0.45;
+    state.camera.position.y -= smoothPointer.current.y * 0.25;
+    state.camera.lookAt(lookAtVec);
 
-    // Scene 1 -> 2: Bridge architectural assembly (separates slightly at p=0, locks cleanly by p=0.22)
-    const assembleFactor = THREE.MathUtils.smoothstep(p, 0.02, 0.22);
-    const spread = (1 - assembleFactor) * 0.35;
-
-    if (archLeftRef.current) {
-      archLeftRef.current.position.set(0, spread * 0.9, spread * 0.6);
-    }
-    if (archRightRef.current) {
-      archRightRef.current.position.set(0, spread * 0.9, -spread * 0.6);
-    }
-    if (deckGroupRef.current) {
-      deckGroupRef.current.position.y = reducedMotion ? 0 : Math.sin(t * 0.65) * 0.035;
-    }
-    if (piersGroupRef.current) {
-      piersGroupRef.current.position.y = -spread * 0.8;
+    // Keep entire bridge assembly locked together with subtle unified breathing
+    if (bridgeRootRef.current) {
+      bridgeRootRef.current.position.y = reducedMotion ? 0 : Math.sin(t * 0.65) * 0.03;
     }
 
     // Scene 3: Business Connections rise smoothly (active around p=0.24..0.46)
@@ -318,12 +364,12 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
 
   return (
     <>
-      <ambientLight ref={ambientLightRef} intensity={0.58} color="#FFFDF8" />
+      <ambientLight ref={ambientLightRef} intensity={0.52} color="#F8F5ED" />
       <directionalLight
         ref={keyLightRef}
         position={[7, 11, 8]}
-        intensity={1.9}
-        color="#FFFDF8"
+        intensity={1.95}
+        color="#FFF9EE"
         castShadow={!isMobile}
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -335,44 +381,44 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
         shadow-camera-bottom={-10}
         shadow-bias={-0.0004}
       />
-      <directionalLight position={[-8, 5, -6]} intensity={0.8} color="#D6BD8C" />
+      <directionalLight position={[-8, 5, -6]} intensity={0.85} color="#D8C9A9" />
+      {/* Delicate golden-hour rim glow behind the metallic bridge */}
+      <pointLight position={[0, 1.9, -4.5]} intensity={2.2} color="#FFDFA8" distance={18} />
 
       {/* ================= SCENE 1, 2, 7: MAIN ARCHITECTURAL BRIDGE ================= */}
       <group position={[0, 0, 0]}>
-        <group ref={deckGroupRef}>
+        <group ref={bridgeRootRef}>
           <mesh geometry={bridgeGeo.deckGeo} material={bridgeMaterials.emeraldGlass} castShadow receiveShadow />
           <mesh geometry={bridgeGeo.railLeftGeo} material={bridgeMaterials.champagneGold} castShadow />
           <mesh geometry={bridgeGeo.railRightGeo} material={bridgeMaterials.champagneGold} castShadow />
-        </group>
 
-        <mesh ref={archLeftRef} geometry={bridgeGeo.archLeftGeo} material={bridgeMaterials.metallicGold} castShadow />
-        <mesh ref={archRightRef} geometry={bridgeGeo.archRightGeo} material={bridgeMaterials.metallicGold} castShadow />
+          <mesh geometry={bridgeGeo.archLeftGeo} material={bridgeMaterials.metallicGold} castShadow />
+          <mesh geometry={bridgeGeo.archRightGeo} material={bridgeMaterials.metallicGold} castShadow />
 
-        <instancedMesh
-          ref={cablesRef}
-          args={[bridgeGeo.cableUnitGeo, bridgeMaterials.goldCable, bridgeGeo.cableTransforms.length]}
-        />
+          <instancedMesh
+            ref={cablesRef}
+            args={[bridgeGeo.cableUnitGeo, bridgeMaterials.goldCable, bridgeGeo.cableTransforms.length]}
+          />
 
-        <group ref={piersGroupRef}>
           {[-3.55, 3.55].map((xPos, idx) => (
-            <group key={idx} position={[xPos, -0.36, idx === 0 ? -0.14 : 0.14]}>
+            <group key={idx} position={[xPos, -0.36, 0]}>
               <mesh material={bridgeMaterials.warmIvoryStone} castShadow receiveShadow>
-                <boxGeometry args={[0.64, 0.52, 1.38]} />
+                <boxGeometry args={[0.68, 0.56, 1.38]} />
               </mesh>
-              <mesh position={[0, 0.27, 0]} material={bridgeMaterials.champagneGold}>
-                <boxGeometry args={[0.7, 0.06, 1.44]} />
+              <mesh position={[0, 0.29, 0]} material={bridgeMaterials.champagneGold}>
+                <boxGeometry args={[0.74, 0.07, 1.44]} />
               </mesh>
               <mesh position={[0, 0, 0]} material={bridgeMaterials.royalForest}>
-                <boxGeometry args={[0.66, 0.14, 1.4]} />
+                <boxGeometry args={[0.7, 0.14, 1.4]} />
               </mesh>
             </group>
           ))}
-        </group>
 
-        {/* Central Architectural Ring */}
-        <mesh position={[0, -0.15, 0]} rotation={[0, Math.PI / 2, 0]} material={bridgeMaterials.champagneGold}>
-          <torusGeometry args={[0.42, 0.026, 12, 36]} />
-        </mesh>
+          {/* Central Architectural Ring */}
+          <mesh position={[0, -0.14, 0]} rotation={[0, Math.PI / 2, 0]} material={bridgeMaterials.champagneGold}>
+            <torusGeometry args={[0.42, 0.026, 12, 36]} />
+          </mesh>
+        </group>
 
         {/* Scene 3: Business Connections Pillars & Gold Arcs */}
         <group ref={connectionsGroupRef} position={[0, -2.2, 0]}>
@@ -397,8 +443,8 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
         </group>
       </group>
 
-      {/* ================= SCENE 4: OUR SERVICES WING (x = 12..24, z = -4) ================= */}
-      <group ref={servicesGroupRef} position={[18, 0.8, -4]}>
+      {/* ================= SCENE 4: OUR SERVICES WING (x = 28..40, z = 4) ================= */}
+      <group ref={servicesGroupRef} position={[34, 0.8, 4]}>
         {/* 1. Business Consulting: Twin Cantilevered Balance Beams */}
         <group position={[-6, 0, 0]}>
           <mesh material={bridgeMaterials.royalForest} castShadow>
@@ -437,16 +483,16 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
           </mesh>
         </group>
 
-        {/* 4. Business Development: Ascending Architectural Terraces */}
+        {/* 4. Business Development: Ascending Architectural Terraces (non-overlapping to prevent Z-fighting) */}
         <group position={[3, -0.2, 0]}>
           {[0, 1, 2, 3].map((step) => (
             <mesh
               key={step}
-              position={[(step - 1.5) * 0.36, step * 0.28 - 0.35, 0]}
+              position={[(step - 1.5) * 0.4, step * 0.28 - 0.35, 0]}
               material={step % 2 === 0 ? bridgeMaterials.warmIvoryStone : bridgeMaterials.champagneGold}
               castShadow
             >
-              <boxGeometry args={[0.42, 0.22 + step * 0.25, 0.7]} />
+              <boxGeometry args={[0.34, 0.24 + step * 0.26, 0.72 - step * 0.04]} />
             </mesh>
           ))}
         </group>
@@ -462,8 +508,8 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
         </group>
       </group>
 
-      {/* ================= SCENE 5: INDUSTRIES DISTRICT (x = 12, z = -28) ================= */}
-      <group ref={industriesGroupRef} position={[12, -0.6, -28]}>
+      {/* ================= SCENE 5: INDUSTRIES DISTRICT (x = 12, z = -36) ================= */}
+      <group ref={industriesGroupRef} position={[12, -0.6, -36]}>
         <mesh position={[0, -0.1, 0]} material={bridgeMaterials.paleSandStone} receiveShadow>
           <cylinderGeometry args={[5.8, 6.2, 0.22, 36]} />
         </mesh>
@@ -484,8 +530,8 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
         ))}
       </group>
 
-      {/* ================= SCENE 6: OUR WORK EXHIBITION (x = -26, z = -24) ================= */}
-      <group ref={workGroupRef} position={[-26, -0.4, -24]}>
+      {/* ================= SCENE 6: OUR WORK EXHIBITION (x = -34, z = -26) ================= */}
+      <group ref={workGroupRef} position={[-34, -0.4, -26]}>
         {[-3.2, 0, 3.2].map((xOff, idx) => (
           <group key={idx} position={[xOff, 0, idx === 1 ? -1.0 : 0.4]}>
             {/* Exhibition Plinth */}
@@ -505,9 +551,9 @@ export function CinematicWorld({ scrollProgressRef, pointerRef }: CinematicWorld
       </group>
 
       {/* Seamless Ground Shadow Receiver (zero visible plane edges) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.68, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.69, 0]} receiveShadow>
         <planeGeometry args={[140, 140]} />
-        <shadowMaterial transparent opacity={0.12} color="#102C24" />
+        <shadowMaterial transparent opacity={0.18} color="#123D30" />
       </mesh>
     </>
   );

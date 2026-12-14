@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CinematicCanvas } from './components/three/CanvasWrapper';
 import { CinematicWorld, type PointerTarget } from './components/three/CinematicWorld';
 import { HeroBridgeFallback } from './components/three/StaticFallbacks';
+import { GalleryBackdrop } from './components/GalleryBackdrop';
 import { Navbar } from './components/Navbar';
 import { SceneProgressRail } from './components/SceneProgressRail';
 import { StoryOverlay } from './components/StoryOverlay';
@@ -30,11 +31,12 @@ export function App() {
       const clamped = Math.min(1, Math.max(0, p));
       scrollProgressRef.current = clamped;
 
-      const sceneIdx = Math.min(6, Math.floor(clamped * 7));
+      // 7 uniform 100svh sections -> centers at k/6 (0, 0.167, 0.333, 0.5, 0.667, 0.833, 1)
+      const sceneIdx = Math.min(6, Math.round(clamped * 6));
       setActiveScene((prev) => (prev === sceneIdx ? prev : sceneIdx));
 
-      if (clamped >= 0.40 && clamped <= 0.62) {
-        const local = (clamped - 0.40) / 0.22;
+      if (clamped >= 0.40 && clamped <= 0.60) {
+        const local = (clamped - 0.40) / 0.20;
         const svcIdx = Math.min(4, Math.max(0, Math.floor(local * 5)));
         setActiveServiceIndex((prev) => (prev === svcIdx ? prev : svcIdx));
       }
@@ -70,14 +72,22 @@ export function App() {
     pointerRef.current.y = 0;
   };
 
+  useEffect(() => {
+    window.addEventListener('blur', handlePointerLeave);
+    return () => window.removeEventListener('blur', handlePointerLeave);
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
       <div
         ref={containerRef}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        className="relative min-h-screen bg-[#F8F6F0] text-[#20231F]"
+        className="relative min-h-screen bg-[#F3F0E8] text-[#292923]"
       >
+        {/* Architectural Gallery Atmosphere Backdrop */}
+        <GalleryBackdrop activeScene={activeScene} />
+
         {/* Fixed Full-Screen Continuous 3D Architectural World */}
         <CinematicCanvas fallback={<HeroBridgeFallback />}>
           <CinematicWorld

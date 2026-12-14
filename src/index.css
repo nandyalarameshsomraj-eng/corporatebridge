@@ -2,29 +2,27 @@
 
 @layer base {
   :root {
-    --warm-ivory: #f8f6f0;
-    --soft-champagne: #eee7d8;
-    --warm-white: #fffdf8;
-    --pale-sand: #e8e0d2;
-    --royal-forest: #123b2e;
-    --deep-emerald: #174f40;
-    --champagne-gold: #b89a62;
-    --metallic-gold: #d6bd8c;
-    --deep-forest: #102c24;
-    --rich-charcoal: #20231f;
+    --arch-ivory: #f3f0e8;
+    --soft-limestone: #e8e1d5;
+    --warm-cream: #f8f5ed;
+    --champagne-beige: #d8c9a9;
+    --muted-gold: #b69a64;
+    --deep-emerald: #123d30;
+    --forest-green: #183f33;
+    --warm-charcoal: #292923;
   }
 
   html {
     scroll-behavior: smooth;
-    background-color: #f8f6f0;
-    color: #20231f;
+    background-color: #f3f0e8;
+    color: #292923;
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
   body {
     overflow-x: hidden;
-    background-color: #f8f6f0;
-    color: #20231f;
+    background-color: #f3f0e8;
+    color: #292923;
   }
 
   h1, h2, h3, h4, .font-serif-luxury {
@@ -33,24 +31,37 @@
 }
 
 .ivory-glass {
-  background: rgba(255, 253, 248, 0.82);
+  background: rgba(248, 245, 237, 0.84);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(184, 154, 98, 0.34);
+  border: 1px solid rgba(182, 154, 100, 0.38);
+}
+
+.limestone-glass {
+  background: rgba(232, 225, 213, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(182, 154, 100, 0.42);
 }
 
 .emerald-glass {
-  background: rgba(16, 44, 36, 0.88);
+  background: rgba(18, 61, 48, 0.90);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(214, 189, 140, 0.35);
+  border: 1px solid rgba(216, 201, 169, 0.34);
 }
 
 .text-gold-metallic {
-  background: linear-gradient(135deg, #9a7d48 0%, #b89a62 45%, #d6bd8c 72%, #a58750 100%);
+  background: linear-gradient(135deg, #987c49 0%, #b69a64 46%, #d8c9a9 74%, #9c804c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Fine architectural surface grain at very low opacity */
+.architectural-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+  opacity: 0.032;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -28,8 +28,8 @@ export function Navbar({ activeScene }: { activeScene: number }) {
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
         scrolled
-          ? 'ivory-glass py-3 shadow-[0_8px_32px_rgba(16,44,36,0.06)]'
-          : 'bg-transparent py-5'
+          ? 'ivory-glass py-3 shadow-[0_8px_32px_rgba(16,44,36,0.08)]'
+          : 'ivory-glass py-4 shadow-[0_4px_20px_rgba(16,44,36,0.05)]'
       }`}
     >
       <div className="max-w-7xl mx-auto px-6 md:px-10 flex items-center justify-between">
